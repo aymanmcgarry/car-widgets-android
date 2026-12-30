@@ -211,4 +211,14 @@ class RulesTest {
         assertTrue("An SUV stays large", CarSpot(0.55f, 0.775f).width > 0.7f)
         assertEquals("The person can still make it larger", CarSpot(0.55f, 0.775f).width * 1.5f, CarSpot(0.55f, 0.775f, 1.5f).width, 0.0001f); assertEquals(CarSpot(0.55f, 0.775f).ground, CarSpot(0.55f, 0.775f, 1.5f).ground, 0.0001f)
     }
+
+    /** A drive that started in the afternoon in Texas once crashed the whole Home Screen: Android refuses zones more than 18 hours away. */
+    @Test fun theDriveCountsWheneverItStarted() {
+        val midnight = 1_798_588_800_000L; assertEquals(0L, midnight % (24 * HOUR))
+        for (minute in 0 until 1440) {
+            val start = midnight + minute * MINUTE; val zone = java.util.TimeZone.getTimeZone(Faces.zoneSince(start)).toZoneId()
+            assertTrue("$minute", kotlin.math.abs(zone.rules.getOffset(java.time.Instant.ofEpochMilli(start)).totalSeconds) <= 12 * 3600)
+            assertEquals("$minute", java.time.LocalTime.of(1, 5), java.time.Instant.ofEpochMilli(start + 65 * MINUTE).atZone(zone).toLocalTime())
+        }
+    }
 }

@@ -482,8 +482,14 @@ class Faces(private val context: Context) {
     companion object {
         private val fahrenheit = setOf("US", "LR", "BS", "BZ", "KY", "PW", "FM", "MH")
         fun degrees(celsius: Double, region: String = Locale.getDefault().country): String = "${(if (region in fahrenheit) celsius * 1.8 + 32 else celsius).roundToInt()}°"
-        /** A time zone in which a clock shows how long ago something started: 0h 45m. Android then counts on by itself. */
-        fun zoneSince(start: Long): String { val minutes = Math.floorMod(start / MINUTE, 1440L); return "GMT-%02d:%02d".format(Locale.ROOT, minutes / 60, minutes % 60) }
+        /**
+         * A time zone in which a clock shows how long ago something started: 0h 45m. Android then counts on by itself.
+         * Never more than 12 hours away: with more than 18, Android's own clock crashes, and the Home Screen with it.
+         */
+        fun zoneSince(start: Long): String {
+            val since = Math.floorMod(start / MINUTE, 1440L).toInt(); val ahead = if (since > 720) 1440 - since else -since
+            return "GMT%s%02d:%02d".format(Locale.ROOT, if (ahead < 0) "-" else "+", abs(ahead) / 60, abs(ahead) % 60)
+        }
     }
 }
 

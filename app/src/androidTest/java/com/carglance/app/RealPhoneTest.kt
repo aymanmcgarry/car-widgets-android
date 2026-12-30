@@ -84,6 +84,10 @@ class RealPhoneTest {
         Thread.sleep(2500); picture("6-parked")
         val drive = phone.findObject(By.desc("Start drive")); assertNotNull(drive); drive.click(); wait("The drive did not start") { Store(app).loadLive().driven(System.currentTimeMillis()) != null }
         Thread.sleep(2500); picture("7-driving")
+        // Whatever a widget shows, the Home Screen has to survive it.
+        for (hours in 1..11) { Store(app).save(Live(driveStart = System.currentTimeMillis() - hours * HOUR)); Widgets.refresh(app); Thread.sleep(700) }
+        Store(app).save(Live(driveStart = System.currentTimeMillis())); Widgets.refresh(app); Thread.sleep(2000)
+        assertNotNull("The Home Screen went away", phone.wait(Until.findObject(By.descContains("Photo of your car")), 10_000))
     }
 
     @Test fun d_aPlannedUpdateIsWaiting() {

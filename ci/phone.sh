@@ -38,5 +38,7 @@ if [ "$name" = android-14 ]; then
   mkdir -p pictures/store; $adb pull /sdcard/Pictures/store/. pictures/store/ || true
   $adb logcat -d > pictures/store/log.txt
 fi
+# A widget that Android cannot draw takes the whole Home Screen down with it.
+if grep -hA1 "FATAL EXCEPTION" "pictures/$name/log.txt" pictures/store/log.txt 2>/dev/null | grep -E "Process: com\.(carglance|google\.android\.apps\.nexuslauncher|android\.launcher)"; then echo "The app or the Home Screen crashed"; result=1; fi
 $adb emu kill || true
 exit $result

@@ -44,6 +44,8 @@ class StoreScreens {
         store.save(Live().park("Level 3, C12", now - 18 * MINUTE, now + 102 * MINUTE))
         store.save(Forecast(now, List(14) { Forecast.Hour(now / HOUR * HOUR + it * HOUR, 7.0, if (it < 3) Sky.RAIN else Sky.CLOUDS) }, 29.4, -98.5, now + 12 * HOUR))
         app.getSharedPreferences("app", 0).edit().putBoolean("started", true).putBoolean("sawPlus", true).putBoolean("askedForRating", true).commit()
+        // At this hour the timer of the drive once crashed the Home Screen.
+        val live = store.loadLive(); store.save(Live(driveStart = now - 47 * MINUTE)); Widgets.refresh(app); phone.pressHome(); Thread.sleep(4000); store.save(live)
         Widgets.refresh(app); home()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             lateinit var model: AppModel; scenario.onActivity { model = ViewModelProvider(it)[AppModel::class.java] }
