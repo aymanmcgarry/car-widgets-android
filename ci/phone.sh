@@ -12,7 +12,9 @@ printf 'hw.ramSize=3072\nhw.keyboard=yes\ndisk.dataPartition.size=4G\n' >> "$AND
 $ANDROID_HOME/emulator/emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
 adb=$ANDROID_HOME/platform-tools/adb
 timeout 300 $adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
-sleep 10
+# A fresh phone is busy with itself for a while, and its Home Screen can freeze then. That says nothing about the app.
+$adb shell settings put global hide_error_dialogs 1
+for i in $(seq 1 24); do sleep 5; load=$($adb shell cat /proc/loadavg | cut -d. -f1); [ "$load" -lt 4 ] && break; done; echo "Load after waiting: $load"
 $adb shell settings put system screen_off_timeout 1800000
 $adb shell input keyevent 82
 for file in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk; do $adb install -r "$file"; done

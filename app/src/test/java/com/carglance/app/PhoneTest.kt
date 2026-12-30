@@ -64,6 +64,17 @@ class PhoneTest {
         }
         File("build/pictures").apply { mkdirs() }.resolve("widgets-high.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+    /** Android keeps the old parts of a widget and only changes what it is told, so whatever is no longer used has to be hidden. */
+    @Test fun nothingOfTheOldWidgetStaysWhenItChanges() {
+        val states = Kind.entries.flatMap { kind -> listOf(kind to full, kind to Setup(), kind to full.copy(live = Live().park("C12", now, now + 45 * MINUTE))) } + ClockStyle.entries.map { Kind.CLOCK to full.copy(clockStyle = it) }
+        fun shown(view: View) = view.all().drop(1).filter { it.visibility == View.VISIBLE }.map { it.id to it.layoutParams.width }
+        fun fresh(state: Pair<Kind, Setup>) = Widgets.view(app, Faces(app), state.first, state.second, SizeF(170f, 170f), now)
+        val old = fresh(states.last()).apply(app, FrameLayout(app))
+        for (first in states) for (then in listOf(states[0], states[12], states[13], states[14], states.last())) {
+            fresh(first).reapply(app, old); fresh(then).reapply(app, old)
+            assertEquals("${first.first} to ${then.first}", shown(fresh(then).apply(app, FrameLayout(app))).map { it.first }, shown(old).map { it.first })
+        }
+    }
     @Test fun theDriveAndTheMeterCountByThemselves() {
         val drive = build(Kind.DRIVE, full).first.all().filterIsInstance<TextClock>().single { it.visibility == View.VISIBLE }
         assertTrue(drive.text.toString(), drive.text.toString() in listOf("1h 05m", "1h 06m"))

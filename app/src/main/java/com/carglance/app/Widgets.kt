@@ -75,6 +75,8 @@ object Widgets {
 
         val views = RemoteViews(context.packageName, R.layout.widget)
         views.setImageViewBitmap(R.id.back, face.back)
+        // A widget that is already there keeps its old parts, so everything is hidden before the parts of this moment are shown.
+        for (part in clocks.map { it.id } + taps + listOf(R.id.hands, R.id.left_until, R.id.front)) views.setViewVisibility(part, View.GONE)
         views.setContentDescription(R.id.root, face.spoken)
         face.front?.let { views.setImageViewBitmap(R.id.front, it); views.setViewVisibility(R.id.front, View.VISIBLE) }
         fun place(view: Int, box: RectF) {
