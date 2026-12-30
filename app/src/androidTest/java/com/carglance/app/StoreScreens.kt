@@ -16,9 +16,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.time.LocalDate
-import java.util.regex.Pattern
 
-/** Takes the screens for the store page on a simulated phone, so they show the real app. Only runs when `ci/phone.sh` asks for it. */
+/**
+ * Takes the screens for the store page on a simulated phone, so they show the real app. Only runs when `ci/phone.sh` asks for it, after
+ * `RealPhoneTest`, which has put the Photo, Clock, Drive and Parking widgets on the Home Screen.
+ */
 @RunWith(AndroidJUnit4::class)
 class StoreScreens {
     private val tools = InstrumentationRegistry.getInstrumentation()
@@ -39,15 +41,9 @@ class StoreScreens {
         store.save(Setup(true, "Midnight", photos = listOf(photo), glow = Glow.SKY, widgetGlow = mapOf(Kind.DRIVE to Glow.MINT, Kind.DATES to Glow.PINK),
             dates = listOf(CarDate("Registration", day(12), Repeats.YEAR), CarDate("Oil change", day(48), Repeats.NEVER), CarDate("Insurance", day(96), Repeats.YEAR)),
             service = ServiceNote("", 62_500), facts = CarFacts("35 psi", "33 psi", "Unleaded", "6 ft 8 in")))
-        store.save(Live(driveStart = now - 47 * MINUTE))
+        store.save(Live().park("Level 3, C12", now - 18 * MINUTE, now + 102 * MINUTE))
         store.save(Forecast(now, List(14) { Forecast.Hour(now / HOUR * HOUR + it * HOUR, 7.0, if (it < 3) Sky.RAIN else Sky.CLOUDS) }, 29.4, -98.5, now + 12 * HOUR))
         app.getSharedPreferences("app", 0).edit().putBoolean("started", true).putBoolean("sawPlus", true).putBoolean("askedForRating", true).commit()
-        for (kind in listOf(Kind.PHOTO, Kind.DATES, Kind.WEATHER, Kind.DRIVE)) if (!Widgets.isPlaced(app, kind)) {
-            ActivityScenario.launch(MainActivity::class.java).use { it.onActivity { page -> Widgets.askToPlace(page, kind) }
-                val button = By.text(Pattern.compile("(?i)add automatically|add to home screen")); phone.wait(Until.findObject(button), 15_000)
-                for (again in 1..5) if (runCatching { phone.findObject(button).click() }.isSuccess) break else Thread.sleep(500)
-                Thread.sleep(2000) }
-        }
         Widgets.refresh(app); home()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             lateinit var model: AppModel; scenario.onActivity { model = ViewModelProvider(it)[AppModel::class.java] }
@@ -57,7 +53,8 @@ class StoreScreens {
         }
     }
 
-    /** The widgets may stand on the second page of the Home Screen. */
+    /** The widgets may stand on the second page of the Home Screen.
+ */
     private fun home() {
         phone.pressHome()
         for (again in 1..4) if (phone.wait(Until.hasObject(By.descContains("Photo of your car")), 5_000) == true) break else phone.swipe(phone.displayWidth * 9 / 10, phone.displayHeight / 2, phone.displayWidth / 10, phone.displayHeight / 2, 12)
