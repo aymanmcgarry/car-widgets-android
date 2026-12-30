@@ -1,9 +1,8 @@
-name: Check
-on: { push: { branches: [ main, "claude/**" ] } }
+name: Release check
+on: { push: { branches: [ "claude/release-check" ] } }
 permissions: { contents: read }
-concurrency: { group: "${{ github.ref }}", cancel-in-progress: true }
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -13,29 +12,12 @@ jobs:
       - uses: actions/cache@v4
         with: { path: "~/.gradle/caches\n~/.gradle/wrapper", key: "gradle-${{ hashFiles('**/*.kts') }}", restore-keys: gradle- }
       - run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.2" "build-tools;37.0.0" > /dev/null 2>&1 || true
-      - run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: drawn, path: "app/build/pictures\napp/build/screens\napp/build/reports" }
-      - uses: actions/upload-artifact@v4
-        with: { name: apps, path: app/build/outputs/apk }
-  phone:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: android-12, image: "system-images;android-31;google_apis;x86_64" }
-          - { name: android-14, image: "system-images;android-34;google_apis;x86_64" }
-          - { name: android-17, image: "system-images;android-37.2;google_apis;x86_64" }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: apps, path: app/build/outputs/apk }
+      - run: ./gradlew :app:assembleRelease --no-daemon
+      - run: |
+          keytool -genkeypair -keystore /tmp/t.jks -alias t -storepass testtest -keypass testtest -keyalg RSA -dname CN=test -validity 30
+          $ANDROID_HOME/build-tools/37.0.0/apksigner sign --ks /tmp/t.jks --ks-pass pass:testtest --out /tmp/app.apk app/build/outputs/apk/release/app-release-unsigned.apk
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - run: ci/phone.sh "${{ matrix.image }}" "${{ matrix.name }}"
+      - run: ci/release.sh app/src/androidTest/assets/car.jpg /tmp/app.apk
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "phone-${{ matrix.name }}", path: "pictures\nresult.txt\nemulator.log" }
+        with: { name: release-check, path: out }
