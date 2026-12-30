@@ -1,0 +1,28 @@
+<resources>
+    <style name="App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground">@color/night</item>
+    </style>
+    <style name="Widget">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">@drawable/widget_shape</item>
+        <item name="android:clipToOutline">true</item>
+        <item name="android:theme">@android:style/Theme.DeviceDefault</item>
+    </style>
+    <style name="Tick">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textFontWeight">500</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:visibility">gone</item>
+        <item name="android:importantForAccessibility">yes</item>
+    </style>
+    <style name="TickBold" parent="Tick">
+        <item name="android:textFontWeight">700</item>
+    </style>
+</resources>

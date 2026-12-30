@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name" translatable="false">Carglance</string>
+    <string name="widget_photo">Photo</string>
+    <string name="about_photo">Your car with the time, the date and its name</string>
+    <string name="widget_clock">Clock</string>
+    <string name="about_clock">A clock that fits your car</string>
+    <string name="widget_dates">Dates</string>
+    <string name="about_dates">Counts the days to what is due next</string>
+    <string name="widget_weather">Weather</string>
+    <string name="about_weather">Your car in the weather outside</string>
+    <string name="widget_drive">Drive</string>
+    <string name="about_drive">One tap shows how long you have been driving</string>
+    <string name="widget_parking">Parking</string>
+    <string name="about_parking">Your spot and the time left on the meter</string>
+    <string name="widget_service">Car card</string>
+    <string name="about_service">Your next service, tires, fuel and height</string>
+</resources>

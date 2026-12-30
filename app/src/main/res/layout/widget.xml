@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One picture, with text on top that Android keeps right by itself. Widgets.kt puts everything in place. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root" style="@style/Widget" android:layoutDirection="ltr" tools:ignore="ContentDescription,HardcodedText">
+    <ImageView android:id="@+id/back" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+    <AnalogClock android:id="@+id/hands" android:layout_width="wrap_content" android:layout_height="wrap_content" android:dial="@drawable/empty" android:visibility="gone" />
+    <TextClock android:id="@+id/center_1" style="@style/Tick" android:gravity="center" />
+    <TextClock android:id="@+id/center_2" style="@style/Tick" android:gravity="center" />
+    <TextClock android:id="@+id/center_bold_1" style="@style/TickBold" android:gravity="center" />
+    <TextClock android:id="@+id/center_bold_2" style="@style/TickBold" android:gravity="center" />
+    <TextClock android:id="@+id/start_1" style="@style/Tick" android:gravity="start|center_vertical" />
+    <TextClock android:id="@+id/start_2" style="@style/Tick" android:gravity="start|center_vertical" />
+    <TextClock android:id="@+id/start_bold_1" style="@style/TickBold" android:gravity="start|center_vertical" />
+    <Chronometer android:id="@+id/left_until" style="@style/Tick" android:gravity="start|center_vertical" />
+    <ImageView android:id="@+id/front" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" android:visibility="gone" />
+    <ImageView android:id="@+id/tap_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="?android:attr/selectableItemBackground" android:visibility="gone" />
+    <ImageView android:id="@+id/tap_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="?android:attr/selectableItemBackground" android:visibility="gone" />
+</FrameLayout>
