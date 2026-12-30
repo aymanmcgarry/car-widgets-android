@@ -15,6 +15,8 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import java.util.Locale
+import java.security.MessageDigest
 import java.time.LocalDate
 import java.util.concurrent.Executors
 
@@ -134,7 +136,18 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** Plus opens by itself once ever, on the main screen, after the first widget is in place. Never while someone is busy. */
     val mayShowPlusOnce get() = started && !sawPlus && !setup.hasPlus && path.isEmpty() && draft == null && !picksPhoto && !isPreparing && message == null && placed.isNotEmpty()
 
-    fun plusChanged(hasPlus: Boolean) {
+    /** Google's reviewers cannot pay, so a code opens Plus for them. Only its fingerprint is in here. */
+    private var isReviewer: Boolean get() = settings.getBoolean("isReviewer", false); set(value) = settings.edit().putBoolean("isReviewer", value).apply()
+    fun useCode(text: String) {
+        val code = text.uppercase(Locale.ROOT).filter { it in 'A'..'Z' || it in '0'..'9' }
+        if (fingerprint(code) != REVIEW_CODE) { message = t("This code does not work."); return }
+        isReviewer = true
+        plusChanged(true)
+        message = t("Plus is on.")
+    }
+
+    fun plusChanged(isPaid: Boolean) {
+        val hasPlus = isPaid || isReviewer
         if (hasPlus == setup.hasPlus) return
         update { it.copy(hasPlus = hasPlus) }
         if (!hasPlus || path.lastOrNull() != Screen.Plus) return
@@ -274,3 +287,6 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun today(): LocalDate = LocalDate.now()
 }
+
+internal var REVIEW_CODE = "e96bb3495c908a0733850933e3c75fbde83d17beac5e76fec30f18b8e39e1869"
+internal fun fingerprint(text: String) = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }

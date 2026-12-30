@@ -36,8 +36,8 @@ Plus is paid by the month or by the year. It renews until you cancel in Google P
 
 Needs Android 12 or later. Weather data from MET Norway, CC BY 4.0.
 
-Terms: https://jobcatcherapp.com/terms
-Privacy: https://jobcatcherapp.com/privacy/carglance
+Terms: https://jobcatcherapp.com/terms/carglance-android
+Privacy: https://jobcatcherapp.com/privacy/carglance-android
 
 ## Subscription
 One subscription, `plus`, with two base plans that give the same thing. No trial. Monthly $4.99, yearly $19.99.
@@ -51,5 +51,6 @@ One subscription, `plus`, with two base plans that give the same thing. No trial
 Every push takes the phone's screens on a simulated Android 14 (`StoreScreens`, in the result `phone-android-14` under `store`) and draws the tiles (`StoreTiles`, in `app/build/pictures/store`). `node store/pictures.mjs <screens> <tiles> <photo> <icon> <out>` lays out 8 phone pictures (1080 x 1920), the banner (1024 x 500) and the icon (512). Google allows no prices or offers in pictures, so they never say "free".
 
 ## Before it goes in
-- jobcatcherapp.com/privacy/carglance has to mention MET Norway and Google Play first.
+- The Android pages are live (Dec 30, 2026): privacy, support and terms, each ending in /carglance-android.
+- Google's reviewers get Plus with a code: Settings, press and hold "Your version". The code itself is not in this repo, only its fingerprint.
 - `RealPhoneTest` has to pass on simulated phones. It passes on Android 12, 14 and 17 (Dec 30, 2026).

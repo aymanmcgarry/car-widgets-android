@@ -84,9 +84,9 @@ import java.util.Locale
 
 object Links {
     const val CREDITS = "https://jobcatcherapp.com/credits"
-    const val TERMS = "https://jobcatcherapp.com/terms"
-    const val PRIVACY = "https://jobcatcherapp.com/privacy/carglance"
-    const val SUPPORT = "https://jobcatcherapp.com/support/carglance"
+    const val TERMS = "https://jobcatcherapp.com/terms/carglance-android"
+    const val PRIVACY = "https://jobcatcherapp.com/privacy/carglance-android"
+    const val SUPPORT = "https://jobcatcherapp.com/support/carglance-android"
 }
 private fun Context.browse(link: String) { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) } catch (_: ActivityNotFoundException) {} }
 
@@ -676,13 +676,15 @@ private fun CompareTable(modifier: Modifier) {
 @Composable
 fun SettingsScreen() {
     val model = LocalModel.current; val purchases = LocalPurchases.current; val context = LocalContext.current; val setup = model.setup
-    var asksToDelete by remember { mutableStateOf(false) }
+    var asksToDelete by remember { mutableStateOf(false) }; var asksForCode by remember { mutableStateOf(false) }; var code by remember { mutableStateOf("") }
     Page {
         Heading(t("Settings"), Modifier.padding(bottom = 22.dp))
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Group {
-                Row(Modifier.fillMaxWidth().heightIn(min = 54.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Strong(t("Your version")); Strong(if (setup.hasPlus) t("Plus") else t("Free"), color = Soft) }
+                Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).pointerInput(Unit) { detectTapGestures(onLongPress = { asksForCode = true }) }, Arrangement.SpaceBetween, Alignment.CenterVertically) { Strong(t("Your version")); Strong(if (setup.hasPlus) t("Plus") else t("Free"), color = Soft) }
                 if (setup.hasPlus) purchases.renews?.let { Quiet(if (it) t("Renews by itself until you cancel in Google Play.") else t("Canceled. Plus stays on until the time you paid for is over."), modifier = Modifier.padding(bottom = 14.dp)) }
+                // Google's reviewers press and hold the line above. Nobody else needs this.
+                if (asksForCode) { WordField(t("Reviewer code"), code, 24, "") { code = it }; Line(t("Use code")) { asksForCode = false; model.useCode(code) } }
                 Divider()
                 if (setup.hasPlus) Line(t("Manage plan")) { context.browse(Purchases.MANAGE) } else Line(t("Get Plus")) { model.openPlus() }
                 Divider(); Line(t("New every month")) { model.go(Screen.News) }

@@ -3,6 +3,9 @@ package com.carglance.app
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -80,6 +83,13 @@ class ScreensTest {
         change { model.open(Kind.PHOTO) }; picture("32-photos-plus"); change { purchases.renews = false; model.home(); model.go(Screen.Settings) }; picture("33-settings-plus")
         change { model.home(); model.plusChanged(false) }; assertEquals("Nothing is deleted", 2, model.setup.photos.size); assertEquals(1, model.setup.shownPhotos.size); assertTrue(model.setup.service != null); assertFalse(model.justGotPlus)
         change { model.go(Screen.Place) }; picture("34-place-free")
+    }
+    @Test fun aReviewerGetsPlusWithTheCode() {
+        REVIEW_CODE = fingerprint("TESTCODE"); change { model.start(); model.go(Screen.Settings) }
+        fun enter(code: String) { compose.onNodeWithText("Your version").performTouchInput { longClick() }; compose.waitForIdle(); compose.onNodeWithTag("Reviewer code").performTextReplacement(code); press("Use code") }
+        enter("wrong"); assertFalse(model.setup.hasPlus); assertEquals("This code does not work.", model.message); change { model.message = null }
+        enter("test-code"); assertTrue(model.setup.hasPlus); change { model.message = null }
+        change { model.plusChanged(false) }; assertTrue("Google Play saying there is no plan does not turn it off", model.setup.hasPlus)
     }
     @Test @Config(fontScale = 2f, qualifiers = "w320dp-h640dp-xhdpi") fun largeLettersOnASmallPhone() {
         picture("40-first-small"); change { model.start() }; picture("41-home-small"); change { model.openPlus() }; picture("42-plus-small"); change { model.back(); model.open(Kind.PARKING) }; picture("43-parking-small"); change { model.back(); model.open(Kind.CLOCK) }; picture("44-clock-small"); change { model.back(); model.go(Screen.Settings) }; picture("45-settings-small")
