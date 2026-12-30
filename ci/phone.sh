@@ -35,7 +35,7 @@ if [ "$name" = android-14 ]; then
   # Android's own note that a computer is connected.
   $adb shell cmd notification list | tr -d '\r' | while read -r key; do $adb shell "cmd notification snooze --for 7200000 '$key'" < /dev/null || true; done
   $adb logcat -c
-  $adb shell am instrument -w -e store yes -e class com.carglance.app.StoreScreens com.carglance.app.test/androidx.test.runner.AndroidJUnitRunner | tee store.txt
+  $adb shell am instrument -w -e store yes -e class com.carglance.app.StoreScreens com.carglance.app.test/androidx.test.runner.AndroidJUnitRunner | tee store.txt; grep -q '^OK (' store.txt || result=1
   mkdir -p pictures/store; $adb pull /sdcard/Pictures/store/. pictures/store/ || true
   $adb logcat -d > pictures/store/log.txt
 fi

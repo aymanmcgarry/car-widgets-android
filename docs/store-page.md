@@ -47,6 +47,9 @@ One subscription, `plus`, with two base plans that give the same thing. No trial
 - Photos and everything typed stay on the phone. Google Play handles payments.
 - Encrypted on the way. Everything can be deleted in Settings.
 
+## Pictures
+Every push takes the phone's screens on a simulated Android 14 (`StoreScreens`, in the result `phone-android-14` under `store`) and draws the tiles (`StoreTiles`, in `app/build/pictures/store`). `node store/pictures.mjs <screens> <tiles> <photo> <icon> <out>` lays out 8 phone pictures (1080 x 1920), the banner (1024 x 500) and the icon (512). Google allows no prices or offers in pictures, so they never say "free".
+
 ## Before it goes in
 - jobcatcherapp.com/privacy/carglance has to mention MET Norway and Google Play first.
-- `RealPhoneTest` has to pass on simulated phones. It has not run yet.
+- `RealPhoneTest` has to pass on simulated phones. It passes on Android 12, 14 and 17 (Dec 30, 2026).

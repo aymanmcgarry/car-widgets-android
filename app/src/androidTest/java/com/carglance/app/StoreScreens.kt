@@ -1,12 +1,6 @@
 package com.carglance.app
 
 import android.app.Application
-import android.app.WallpaperManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.Shader
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.lifecycle.ViewModelProvider
@@ -16,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,9 +48,7 @@ class StoreScreens {
                 for (again in 1..5) if (runCatching { phone.findObject(button).click() }.isSuccess) break else Thread.sleep(500)
                 Thread.sleep(2000) }
         }
-        Widgets.refresh(app); home("home-plain")
-        // A new wallpaper makes some Home Screens start again, so this comes last and waits until the widgets are back.
-        wallpaper(); Thread.sleep(8000); home("home")
+        Widgets.refresh(app); home()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             lateinit var model: AppModel; scenario.onActivity { model = ViewModelProvider(it)[AppModel::class.java] }
             picture("app")
@@ -64,15 +57,10 @@ class StoreScreens {
         }
     }
 
-    private fun home(name: String) {
-        for (again in 1..6) { phone.pressHome(); if (phone.wait(Until.hasObject(By.descContains("Photo of your car")), 10_000) == true) break else println("The Home Screen is not there yet") }
-        picture(name)
+    /** The widgets may stand on the second page of the Home Screen. */
+    private fun home() {
+        phone.pressHome()
+        for (again in 1..4) if (phone.wait(Until.hasObject(By.descContains("Photo of your car")), 5_000) == true) break else phone.swipe(phone.displayWidth * 9 / 10, phone.displayHeight / 2, phone.displayWidth / 10, phone.displayHeight / 2, 12)
+        assertTrue("No widgets on the Home Screen", phone.hasObject(By.descContains("Photo of your car"))); picture("home")
     }
-
-    private fun wallpaper() = runCatching {
-        tools.uiAutomation.adoptShellPermissionIdentity(android.Manifest.permission.SET_WALLPAPER)
-        val picture = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
-        Canvas(picture).drawPaint(Paint().also { it.shader = LinearGradient(0f, 0f, 700f, 2400f, intArrayOf(argb(0x0D0A30), argb(0x3A1F8F), argb(0xB03A86)), null, Shader.TileMode.CLAMP) })
-        WallpaperManager.getInstance(app).setBitmap(picture); tools.uiAutomation.dropShellPermissionIdentity()
-    }.onFailure { println("No wallpaper: $it") }
 }
