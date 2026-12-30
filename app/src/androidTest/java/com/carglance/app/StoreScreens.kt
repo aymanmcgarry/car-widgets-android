@@ -36,7 +36,6 @@ class StoreScreens {
         assumeTrue(InstrumentationRegistry.getArguments().getString("store") == "yes")
         shell("mkdir -p /sdcard/Pictures/store")
         for (extra in listOf("enter", "notifications -e visible false", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e fully true", "network -e mobile hide")) shell("am broadcast -a com.android.systemui.demo -e command $extra")
-        wallpaper()
         val now = System.currentTimeMillis(); val store = Store(app); val scenes = Scenes(app); val maker = PhotoMaker(app); val today = LocalDate.now()
         val file = File(app.cacheDir, "car.jpg"); tools.context.assets.open("car.jpg").use { from -> file.outputStream().use(from::copyTo) }
         val draft = maker.prepare(maker.open(Uri.fromFile(file))!!)
@@ -54,13 +53,20 @@ class StoreScreens {
                 for (again in 1..5) if (runCatching { phone.findObject(button).click() }.isSuccess) break else Thread.sleep(500)
                 Thread.sleep(2000) }
         }
-        Widgets.refresh(app); phone.pressHome(); picture("home")
+        Widgets.refresh(app); home("home-plain")
+        // A new wallpaper makes some Home Screens start again, so this comes last and waits until the widgets are back.
+        wallpaper(); Thread.sleep(8000); home("home")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             lateinit var model: AppModel; scenario.onActivity { model = ViewModelProvider(it)[AppModel::class.java] }
             picture("app")
             for ((name, screen) in listOf("dates" to Screen.Dates, "weather" to Screen.Weather, "clock" to Screen.Edit(Kind.CLOCK), "card" to Screen.Edit(Kind.SERVICE), "drive" to Screen.Drive, "news" to Screen.News)) { scenario.onActivity { model.home(); model.go(screen) }; picture(name) }
             scenario.onActivity { model.home(); model.picked(Uri.fromFile(file)) }; Thread.sleep(6000); phone.findObject(By.text("Track day"))?.click(); picture("fit")
         }
+    }
+
+    private fun home(name: String) {
+        for (again in 1..6) { phone.pressHome(); if (phone.wait(Until.hasObject(By.descContains("Photo of your car")), 10_000) == true) break else println("The Home Screen is not there yet") }
+        picture(name)
     }
 
     private fun wallpaper() = runCatching {

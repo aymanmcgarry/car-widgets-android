@@ -32,8 +32,12 @@ if [ "$name" = android-14 ]; then
   $adb uninstall com.carglance.app; $adb install -r app/build/outputs/apk/debug/app-debug.apk
   $adb shell settings put global auto_time 0; $adb shell settings put global auto_time_zone 0; $adb shell settings put global sysui_demo_allowed 1
   $adb shell cmd alarm set-timezone America/Chicago; $adb shell date 011418092027.00; $adb shell am broadcast -a android.intent.action.TIME_SET || true
+  # Android's own note that a computer is connected.
+  $adb shell cmd notification list | tr -d '\r' | while read -r key; do $adb shell "cmd notification snooze --for 7200000 '$key'" < /dev/null || true; done
+  $adb logcat -c
   $adb shell am instrument -w -e store yes -e class com.carglance.app.StoreScreens com.carglance.app.test/androidx.test.runner.AndroidJUnitRunner | tee store.txt
   mkdir -p pictures/store; $adb pull /sdcard/Pictures/store/. pictures/store/ || true
+  $adb logcat -d > pictures/store/log.txt
 fi
 $adb emu kill || true
 exit $result
