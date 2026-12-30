@@ -2,10 +2,13 @@
 # Starts a simulated phone, runs the tests that need one, and keeps its pictures. Used by .github/workflows/check.yml.
 set -euo pipefail
 image=$1; name=$2
+# Said out loud, because GitHub's machines keep simulated phones somewhere else.
+export ANDROID_AVD_HOME=$HOME/avd
+mkdir -p "$ANDROID_AVD_HOME"
 tools=$ANDROID_HOME/cmdline-tools/latest/bin
 yes | $tools/sdkmanager "$image" "platform-tools" "emulator" > /dev/null 2>&1 || true
-echo no | $tools/avdmanager create avd -f -n phone -k "$image" -d pixel_6 > /dev/null
-printf 'hw.ramSize=3072\nhw.keyboard=yes\ndisk.dataPartition.size=4G\n' >> ~/.android/avd/phone.avd/config.ini
+echo no | "$tools"/avdmanager create avd -f -n phone -k "$image" -d pixel_6 > /dev/null
+printf 'hw.ramSize=3072\nhw.keyboard=yes\ndisk.dataPartition.size=4G\n' >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
 $ANDROID_HOME/emulator/emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
 adb=$ANDROID_HOME/platform-tools/adb
 timeout 300 $adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
