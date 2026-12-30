@@ -62,6 +62,19 @@ enum class CarView { SIDE, FRONT;
     companion object { fun of(width: Int, height: Int) = if (width > height * 2.6) SIDE else FRONT }
 }
 
+/**
+ * Where the car stands on the widget, as parts of its side. A tall car, such as an SUV, gets smaller and stands lower, so its roof stays
+ * clear of the time and the date. A low car keeps its full size. What the person zooms and moves counts on top of this.
+ */
+class CarSpot(shape: Float, usual: Float, zoom: Float = 1f) {
+    val height = min(0.9f * shape, LOWEST - END_OF_WORDS) * zoom
+    val width = height / shape
+    /** Where the wheels stand. */
+    val ground = max(usual, min(LOWEST, END_OF_WORDS + height / zoom))
+    companion object { const val END_OF_WORDS = 0.42f; const val LOWEST = 0.83f }
+}
+
+/** What stands on the photo widget, next to the car. */
 data class PhotoWords(val time: Boolean = true, val date: Boolean = true, val name: Boolean = true)
 
 /** The time of day, for the scene whose sky follows the clock. The night goes on until dawn. */

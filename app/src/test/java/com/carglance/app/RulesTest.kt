@@ -200,4 +200,15 @@ class RulesTest {
         val setup = setupFrom("""{"hasPlus":true,"carName":"Midnight","photos":["a"],"glow":"no such color","clockStyle":7,"dates":"x"}""")!!
         assertEquals(Setup(true, "Midnight", listOf("a")), setup); assertEquals(Live(spot = "C12"), liveFrom("""{"spot":"C12","meterEnds":"soon"}""")); assertNull(setupFrom("half a fi"))
     }
+
+    @Test fun noCarRunsIntoTheWords() {
+        val low = CarSpot(566 / 1839f, 0.775f); assertEquals("A low car keeps its full size", 0.9f, low.width, 0.001f); assertEquals("and its place", 0.775f, low.ground, 0f)
+        for (step in 10..100) for (usual in listOf(0.76f, 0.775f)) {
+            val shape = step / 50f; val spot = CarSpot(shape, usual)
+            assertTrue("Height $shape", spot.ground - spot.height >= CarSpot.END_OF_WORDS - 0.0001f); assertTrue(spot.width <= 0.9001f); assertTrue("The name fits below", spot.ground <= 0.8301f)
+            assertEquals("Never squeezed", shape, spot.height / spot.width, 0.0001f)
+        }
+        assertTrue("An SUV stays large", CarSpot(0.55f, 0.775f).width > 0.7f)
+        assertEquals("The person can still make it larger", CarSpot(0.55f, 0.775f).width * 1.5f, CarSpot(0.55f, 0.775f, 1.5f).width, 0.0001f); assertEquals(CarSpot(0.55f, 0.775f).ground, CarSpot(0.55f, 0.775f, 1.5f).ground, 0.0001f)
+    }
 }

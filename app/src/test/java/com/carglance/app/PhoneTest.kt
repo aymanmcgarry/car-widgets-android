@@ -75,6 +75,21 @@ class PhoneTest {
             assertEquals("${first.first} to ${then.first}", shown(fresh(then).apply(app, FrameLayout(app))).map { it.first }, shown(old).map { it.first })
         }
     }
+    @Test fun aLockedWidgetDoesNotSayItHasToBeSetUp() {
+        val ended = full.copy(hasPlus = false)
+        for (kind in listOf(Kind.WEATHER, Kind.SERVICE)) {
+            assertEquals("${kind.title}. Open the app to turn it on.", Faces(app).draw(kind, ended, now, 300, 300).spoken)
+            assertEquals("${kind.title}. Open the app to set it up.", Faces(app).draw(kind, Setup(), now, 300, 300).spoken)
+        }
+        File("build/pictures").resolve("widget-locked.png").outputStream().use { build(Kind.SERVICE, ended).second.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+    @Test fun aTallCarKeepsClearOfTheWords() {
+        // The sample car, twice as high, as an SUV would be.
+        val tall = Bitmap.createScaledBitmap(scenes.sample, scenes.sample.width, scenes.sample.height * 2, true)
+        val picture = scenes.render(tall, tall, PhotoLook(Backdrop.COAST, view = CarView.SIDE), 720)
+        val face = Faces(app).draw(Kind.PHOTO, Setup(photos = listOf("x"), carName = "Midnight"), now, 400, 400, picture)
+        File("build/pictures").apply { mkdirs() }.resolve("widget-tall-car.png").outputStream().use { Faces(app).flat(face, now).compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
     @Test fun theDriveAndTheMeterCountByThemselves() {
         val drive = build(Kind.DRIVE, full).first.all().filterIsInstance<TextClock>().single { it.visibility == View.VISIBLE }
         assertTrue(drive.text.toString(), drive.text.toString() in listOf("1h 05m", "1h 06m"))

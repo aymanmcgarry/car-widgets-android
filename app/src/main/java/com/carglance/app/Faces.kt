@@ -60,10 +60,10 @@ class Faces(private val context: Context) {
             Kind.PHOTO -> sheet.photo(setup, now, picture ?: setup.photo(now)?.let { store.open(it, now) })
             Kind.CLOCK -> sheet.clock(style, now)
             Kind.DATES -> setup.nextDate(day(now)).let { if (it == null) sheet.prompt(kind) else sheet.countdown(it.title, Countdown.of(it.day.date(), day(now), it.repeats != Repeats.NEVER)) }
-            Kind.WEATHER -> if (setup.isLocked(kind) || setup.weather == null) sheet.prompt(kind) else sheet.weather(setup.weather, now, picture ?: setup.photo(now)?.let { store.open(it, now) })
+            Kind.WEATHER -> if (setup.isLocked(kind) || setup.weather == null) sheet.prompt(kind, setup.isLocked(kind) && setup.weather != null) else sheet.weather(setup.weather, now, picture ?: setup.photo(now)?.let { store.open(it, now) })
             Kind.DRIVE -> sheet.drive(setup.live, now)
             Kind.PARKING -> sheet.parking(setup.live, now)
-            Kind.SERVICE -> if (setup.isLocked(kind) || setup.isUnset(kind)) sheet.prompt(kind) else sheet.card(setup.service, setup.facts)
+            Kind.SERVICE -> if (setup.isLocked(kind) || setup.isUnset(kind)) sheet.prompt(kind, setup.isLocked(kind) && !setup.isUnset(kind)) else sheet.card(setup.service, setup.facts)
         }
         return Face(sheet.back, sheet.tickers, sheet.hands, sheet.front, sheet.taps, spoken)
     }
@@ -161,13 +161,13 @@ class Faces(private val context: Context) {
         // The faces. Each returns what a screen reader says.
 
         /** Shown when a widget has nothing to show yet. It never mentions Plus: no ads and no prices in widgets. */
-        fun prompt(kind: Kind): String {
+        fun prompt(kind: Kind, isLocked: Boolean = false): String {
             fill(WIDGET_BACK)
-            symbol(R.drawable.ic_edit, centered(side * 0.17f, cy - side * 0.2f))
+            symbol(if (isLocked) R.drawable.ic_lock else R.drawable.ic_edit, centered(side * 0.17f, cy - side * 0.2f))
             var y = write(kind.title, cx, cy - side * 0.07f, side * 0.12f, room = width - side * 0.16f, center = true)
             y = write(t("Open the app"), cx, y + side * 0.03f, side * 0.085f, regular, argb(SOFT), width - side * 0.16f, center = true)
-            write(t("to set it up"), cx, y, side * 0.085f, regular, argb(SOFT), width - side * 0.16f, center = true)
-            return t("%s. Open the app to set it up.", kind.title)
+            write(if (isLocked) t("to turn it on") else t("to set it up"), cx, y, side * 0.085f, regular, argb(SOFT), width - side * 0.16f, center = true)
+            return if (isLocked) t("%s. Open the app to turn it on.", kind.title) else t("%s. Open the app to set it up.", kind.title)
         }
 
         /**
@@ -177,10 +177,10 @@ class Faces(private val context: Context) {
         fun cover(image: Bitmap) {
             val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
             if (height > width && image.width == image.height) {
-                val part = max(width * 1.05f, height / 1.4f); val sky = height - part; val left = (width - part) / 2
+                val part = max(width * 1.05f, height / 1.3f); val sky = height - part; val left = (width - part) / 2
                 // The further above the car, the more it is stretched. At the join it is not stretched at all, so nobody sees one.
                 // Where the top is only plain sky, that alone is stretched, and the sun stays round.
-                val isPlain = plainTop(image); val above = if (isPlain) part * PLAIN else (sky * 1.35f).coerceIn(part * 0.15f, part * 0.54f)
+                val isPlain = plainTop(image); val above = if (isPlain) part * PLAIN else (sky * 1.35f).coerceIn(part * 0.15f, part * CarSpot.END_OF_WORDS)
                 val room = sky + above; val bend = sky / (room * room)
                 val rows = 50; val points = FloatArray((rows + 1) * 4)
                 for (row in 0..rows) {

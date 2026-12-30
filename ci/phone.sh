@@ -26,5 +26,14 @@ mkdir -p "pictures/$name"
 $adb pull /sdcard/Pictures/test/. "pictures/$name/" || true
 $adb exec-out run-as com.carglance.app cat files/cut.png > "pictures/$name/cut.png" || true
 $adb logcat -d > "pictures/$name/log.txt"
+# The screens for the store page, on a Thursday at 6:09 PM with a tidy status bar. A new install, so nothing is left of the tests.
+if [ "$name" = android-14 ]; then
+  $adb root; sleep 3; $adb wait-for-device
+  $adb uninstall com.carglance.app; $adb install -r app/build/outputs/apk/debug/app-debug.apk
+  $adb shell settings put global auto_time 0; $adb shell settings put global auto_time_zone 0; $adb shell settings put global sysui_demo_allowed 1
+  $adb shell cmd alarm set-timezone America/Chicago; $adb shell date 011418092027.00; $adb shell am broadcast -a android.intent.action.TIME_SET || true
+  $adb shell am instrument -w -e store yes -e class com.carglance.app.StoreScreens com.carglance.app.test/androidx.test.runner.AndroidJUnitRunner | tee store.txt
+  mkdir -p pictures/store; $adb pull /sdcard/Pictures/store/. pictures/store/ || true
+fi
 $adb emu kill || true
 exit $result

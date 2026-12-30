@@ -251,11 +251,10 @@ class Scenes(private val context: Context) {
             Backdrop.GRID -> pen.grid()
             else -> place(scene, look.view ?: CarView.of(original.width, original.height), side)?.let { canvas.drawBitmap(it, null, RectF(0f, 0f, side, side), smooth()) }
         }
-        var width = side * 0.9f * look.zoom; var height = width * original.height / original.width
-        val tallest = side * 0.62f * look.zoom
-        if (height > tallest) { width *= tallest / height; height = tallest }
+        val spot = CarSpot(original.height / original.width.toFloat(), if (scene.isPhoto) 0.775f else 0.76f, look.zoom)
+        val width = side * spot.width; val height = side * spot.height
         val left = (side - width) / 2 + look.x * side
-        val bottom = side * (if (scene.isPhoto) 0.775f else 0.76f) + look.y * side
+        val bottom = side * spot.ground + look.y * side
         val place = RectF(left, bottom - height, left + width, bottom)
 
         if (scene.isPhoto) {
