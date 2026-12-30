@@ -3,6 +3,7 @@ package com.carglance.app
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Rect
@@ -17,9 +18,11 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 const val NIGHT_COLOR = 0x0D0A30
 const val WIDGET_BACK = 0x17124A
@@ -167,12 +170,39 @@ class Faces(private val context: Context) {
             return t("%s. Open the app to set it up.", kind.title)
         }
 
-        /** The middle of the picture, a little lower on wide widgets, so the car keeps its wheels. */
+        /**
+         * The middle of the picture, a little lower on wide widgets, so the car keeps its wheels. Most phones make widgets higher than
+         * they are wide. The sky is stretched then, so the car keeps its front and back.
+         */
         fun cover(image: Bitmap) {
+            val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
+            if (height > width && image.width == image.height) {
+                val part = max(width * 1.05f, height / 1.4f); val sky = height - part; val left = (width - part) / 2
+                // The further above the car, the more it is stretched. At the join it is not stretched at all, so nobody sees one.
+                // Where the top is only plain sky, that alone is stretched, and the sun stays round.
+                val isPlain = plainTop(image); val above = if (isPlain) part * PLAIN else (sky * 1.35f).coerceIn(part * 0.15f, part * 0.54f)
+                val room = sky + above; val bend = sky / (room * room)
+                val rows = 50; val points = FloatArray((rows + 1) * 4)
+                for (row in 0..rows) {
+                    val from = part * row / rows
+                    val y = if (from >= above) sky + from else if (isPlain) from * room / above else room - 2 * (above - from) / (1 + sqrt(max(0f, 1 - 4 * bend * (above - from))))
+                    points[row * 4] = left; points[row * 4 + 1] = y; points[row * 4 + 2] = left + part; points[row * 4 + 3] = y
+                }
+                canvas.drawBitmapMesh(image, 1, rows, points, 0, null, 0, paint)
+                return
+            }
             val scale = max(width / image.width.toFloat(), height / image.height.toFloat())
             val wide = (width / scale).roundToInt().coerceAtMost(image.width); val high = (height / scale).roundToInt().coerceAtMost(image.height)
             val top = ((0.86f * image.height - high).roundToInt()).coerceIn(0, image.height - high); val left = (image.width - wide) / 2
-            canvas.drawBitmap(image, Rect(left, top, left + wide, top + high), RectF(0f, 0f, width.toFloat(), height.toFloat()), Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG))
+            canvas.drawBitmap(image, Rect(left, top, left + wide, top + high), RectF(0f, 0f, width.toFloat(), height.toFloat()), paint)
+        }
+        private fun plainTop(image: Bitmap): Boolean {
+            val step = max(1, image.width / 90); val end = (image.height * PLAIN).toInt()
+            for (y in 0 until end step step) for (x in 0 until image.width - step step step) {
+                val a = image.getPixel(x, y); val b = image.getPixel(x + step, y)
+                if (abs(Color.red(a) - Color.red(b)) + abs(Color.green(a) - Color.green(b)) + abs(Color.blue(a) - Color.blue(b)) > 18) return false
+            }
+            return true
         }
         /** Darkens the photo behind the words, so they can be read on a bright sky too. */
         fun shade(top: Boolean, bottom: Boolean) = canvas.drawPaint(Paint().also {
@@ -456,3 +486,6 @@ class Faces(private val context: Context) {
         fun zoneSince(start: Long): String { val minutes = Math.floorMod(start / MINUTE, 1440L); return "GMT-%02d:%02d".format(Locale.ROOT, minutes / 60, minutes % 60) }
     }
 }
+
+/** How much of the top of a photo is looked at to see if it is plain sky. */
+private const val PLAIN = 0.08f

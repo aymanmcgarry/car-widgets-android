@@ -51,6 +51,19 @@ class PhoneTest {
         pictures.forEachIndexed { i, picture -> canvas.drawBitmap(picture, i % 7 * 356f + 8, i / 7 * 356f + 8, null) }
         File("build/pictures").apply { mkdirs() }.resolve("widgets-android.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+    /** Phones make widgets higher than wide. The front and the back of the car have to stay on them. */
+    @Test fun aHighWidgetShowsTheWholeCar() {
+        val sheet = Bitmap.createBitmap(4 * 356, 3 * 480, Bitmap.Config.ARGB_8888); val canvas = Canvas(sheet)
+        Backdrop.entries.take(12).forEachIndexed { i, scene ->
+            val photo = scenes.render(scenes.sample, scenes.sample, PhotoLook(scene), 720); val high = if (i % 2 == 0) 460 else 425
+            val setup = Setup(photos = listOf("x"), carName = "Midnight", photoWords = PhotoWords(true, true, true))
+            val face = Faces(app).draw(Kind.PHOTO, setup, now, 340, high, photo); canvas.drawBitmap(face.back, i % 4 * 356f, i / 4 * 480f, null)
+            // The bottom is the untouched picture, a hair wider than the widget, so the car is whole.
+            val part = 357; val small = Bitmap.createScaledBitmap(photo, part, part, true)
+            for (x in listOf(20, 170, 320)) { val a = small.getPixel(x + 8, 220); val b = face.back.getPixel(x, high - part + 220); assertTrue("$scene $x", kotlin.math.abs(Color.red(a) - Color.red(b)) < 40) }
+        }
+        File("build/pictures").apply { mkdirs() }.resolve("widgets-high.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
     @Test fun theDriveAndTheMeterCountByThemselves() {
         val drive = build(Kind.DRIVE, full).first.all().filterIsInstance<TextClock>().single { it.visibility == View.VISIBLE }
         assertTrue(drive.text.toString(), drive.text.toString() in listOf("1h 05m", "1h 06m"))
@@ -58,7 +71,7 @@ class PhoneTest {
         assertEquals(View.VISIBLE, meter.visibility); assertTrue(meter.isCountDown); assertTrue(meter.text.toString(), meter.text.toString().trim().startsWith("4"))
     }
     @Test fun aHugeWidgetStaysWithinWhatAndroidCarries() {
-        for (size in listOf(SizeF(800f, 600f), SizeF(60f, 60f), SizeF(400f, 90f))) for (kind in Kind.entries) assertNotNull(build(kind, full, size))
+        for (size in listOf(SizeF(800f, 600f), SizeF(60f, 60f), SizeF(400f, 90f), SizeF(90f, 400f))) for (kind in Kind.entries) assertNotNull(build(kind, full, size))
         val face = Faces(app).draw(Kind.CLOCK, full, now, 720, 720, style = ClockStyle.FLIP)
         // Android allows about one and a half screens of pixels for one widget.
         assertTrue(face.back.byteCount + face.front!!.byteCount < 1080 * 2400 * 4 * 1.5)
@@ -68,6 +81,16 @@ class PhoneTest {
         store.save(Widgets.apply(Tap.START_DRIVE, store.loadLive(), now)); assertEquals(Live(driveStart = now), store.loadLive())
         store.save(Widgets.apply(Tap.STOP_DRIVE, store.loadLive(), now + MINUTE)); assertNull(store.loadLive().driven(now + MINUTE))
         assertEquals(Live(), Widgets.apply(Tap.LEAVE_SPOT, Live().park("C12", now, null), now))
+    }
+    /** The app and its widgets read while a tap saves. Android's AtomicFile alone loses the save then, which a real phone showed. */
+    @Test fun nothingIsLostWhenItIsReadAtTheSameMoment() {
+        var isDone = false; var gaps = 0
+        val readers = List(3) { kotlin.concurrent.thread { while (!isDone) if (Store(app).loadLive().spot != "C12") synchronized(this) { gaps++ } } }
+        store.save(Live(spot = "C12")); Thread.sleep(50); synchronized(this) { gaps = 0 }
+        var lost = 0
+        repeat(400) { val live = Live(meterStart = it + 1L, spot = "C12"); store.save(live); if (store.loadLive() != live) lost++ }
+        isDone = true; readers.forEach { it.join() }
+        assertEquals("Lost", 0, lost); assertEquals("Read while there was nothing", 0, gaps)
     }
     @Test fun aPhotoOpensAgainWithItsSceneAndLeavesNothingBehind() {
         val look = PhotoLook(Backdrop.SNOW, Glow.MINT, 1.4f, 0.1f, -0.05f, CarView.FRONT)

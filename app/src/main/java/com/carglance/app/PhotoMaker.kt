@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.net.Uri
 import org.tensorflow.lite.Interpreter
@@ -34,15 +35,27 @@ class PhotoMaker(private val context: Context) {
     /** The car is what stands in the middle, or a little below it. Someone who taps on their car says exactly where it is. */
     fun cutOut(photo: Bitmap, at: Pair<Float, Float>? = null): Bitmap? = runCatching {
         val spots = if (at != null) listOf(at) else listOf(0.5f to 0.55f, 0.5f to 0.65f, 0.4f to 0.55f, 0.6f to 0.55f)
-        spots.firstNotNullOfOrNull { cut(photo, mask(photo, it)) }
+        interpreter().use { finder -> spots.firstNotNullOfOrNull { cut(finder, photo, it) } }
     }.getOrNull()
+
+    /** Looks twice: once to find the car, and once at only the car, which follows its edge much closer. */
+    private fun cut(finder: Interpreter, photo: Bitmap, spot: Pair<Float, Float>): Bitmap? {
+        val rough = mask(finder, photo, spot); val box = bounds(photo, rough) ?: return null
+        val margin = (box.width() * 0.06f).toInt()
+        val near = Rect(max(0, box.left - margin), max(0, box.top - margin), min(photo.width, box.right + margin), min(photo.height, box.bottom + margin))
+        val part = Bitmap.createBitmap(photo, near.left, near.top, near.width(), near.height())
+        val there = ((spot.first * photo.width - near.left) / near.width()).coerceIn(0f, 1f) to ((spot.second * photo.height - near.top) / near.height()).coerceIn(0f, 1f)
+        val fine = mask(finder, part, there); val again = bounds(part, fine)
+        // The second look may lose the car. Then the first one counts.
+        return if (again != null && again.width() > box.width() * 0.85f && again.height() > box.height() * 0.8f) cut(part, fine) else cut(photo, rough)
+    }
 
     private fun interpreter(): Interpreter = context.assets.openFd("magic_touch.tflite").use { model ->
         FileInputStream(model.fileDescriptor).channel.use { Interpreter(it.map(FileChannel.MapMode.READ_ONLY, model.startOffset, model.declaredLength), Interpreter.Options().setNumThreads(4)) }
     }
 
     /** How much of each spot is car, from 0 to 1, on a square of 512 by 512 around the photo. */
-    private fun mask(photo: Bitmap, spot: Pair<Float, Float>): FloatArray {
+    private fun mask(finder: Interpreter, photo: Bitmap, spot: Pair<Float, Float>): FloatArray {
         val longest = max(photo.width, photo.height).toFloat(); val scale = SIZE / longest
         val left = (SIZE - photo.width * scale) / 2; val top = (SIZE - photo.height * scale) / 2
         val square = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
@@ -57,7 +70,7 @@ class PhotoMaker(private val context: Context) {
         }
         input.rewind()
         val output = ByteBuffer.allocateDirect(SIZE * SIZE * 4).order(ByteOrder.nativeOrder())
-        interpreter().use { it.run(input, output) }
+        finder.run(input, output)
         output.rewind()
         return FloatArray(SIZE * SIZE).also { output.asFloatBuffer().get(it) }
     }
@@ -66,8 +79,8 @@ class PhotoMaker(private val context: Context) {
         const val SIZE = 512
         const val LONGEST = 1400f
 
-        /** Cuts the photo along the mask. Null when what was found is tiny, or the whole photo: that is not a car. */
-        fun cut(photo: Bitmap, mask: FloatArray): Bitmap? {
+        /** Where the car is in the photo. Null when what was found is tiny, or the whole photo: that is not a car. */
+        private fun bounds(photo: Bitmap, mask: FloatArray): Rect? {
             keepLargest(mask)
             val scale = SIZE / max(photo.width, photo.height).toFloat()
             val left = (SIZE - photo.width * scale) / 2; val top = (SIZE - photo.height * scale) / 2
@@ -81,7 +94,15 @@ class PhotoMaker(private val context: Context) {
 
             val x0 = max(0, ((minX - 1 - left) / scale).toInt()); val x1 = min(photo.width, ((maxX + 2 - left) / scale).toInt() + 1)
             val y0 = max(0, ((minY - 1 - top) / scale).toInt()); val y1 = min(photo.height, ((maxY + 2 - top) / scale).toInt() + 1)
-            val width = x1 - x0; val height = y1 - y0
+            return Rect(x0, y0, x1, y1)
+        }
+
+        /** Cuts the photo along the mask. */
+        fun cut(photo: Bitmap, mask: FloatArray): Bitmap? {
+            val box = bounds(photo, mask) ?: return null
+            val scale = SIZE / max(photo.width, photo.height).toFloat()
+            val left = (SIZE - photo.width * scale) / 2; val top = (SIZE - photo.height * scale) / 2
+            val x0 = box.left; val y0 = box.top; val width = box.width(); val height = box.height()
             val pixels = IntArray(width * height).also { photo.getPixels(it, 0, width, x0, y0, width, height) }
             for (y in 0 until height) for (x in 0 until width) {
                 // Between the spots of the mask, so the edge has no steps.

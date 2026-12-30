@@ -17,12 +17,13 @@ class Store(context: Context) {
     /** The setup with the drive, the parking spot and the weather of this moment. */
     fun load(): Setup = loadSetup().copy(live = loadLive(), weather = loadWeather())
 
-    private fun text(name: String): String? = runCatching { AtomicFile(File(folder, name)).readFully().decodeToString() }.getOrNull()
+    // One at a time: AtomicFile throws away a save that is half done when something else reads the file at that moment.
+    private fun text(name: String): String? = synchronized(files) { runCatching { AtomicFile(File(folder, name)).readFully().decodeToString() }.getOrNull() }
     /** False when the phone is full. What was saved before is still there then. */
-    private fun write(name: String, text: String): Boolean {
+    private fun write(name: String, text: String): Boolean = synchronized(files) {
         val file = AtomicFile(File(folder, name))
-        val out = try { file.startWrite() } catch (_: IOException) { return false }
-        return try { out.write(text.encodeToByteArray()); file.finishWrite(out); true } catch (_: IOException) { file.failWrite(out); false }
+        val out = try { file.startWrite() } catch (_: IOException) { return@synchronized false }
+        try { out.write(text.encodeToByteArray()); file.finishWrite(out); true } catch (_: IOException) { file.failWrite(out); false }
     }
 
     private fun loadSetup(): Setup {
@@ -38,7 +39,7 @@ class Store(context: Context) {
 
     fun loadWeather() = text("weather.json")?.let(::forecastFrom)
     /** Null forgets it, and with it the place it was for. */
-    fun save(weather: Forecast?) { if (weather == null) AtomicFile(File(folder, "weather.json")).delete() else write("weather.json", weather.toJson()) }
+    fun save(weather: Forecast?) { if (weather == null) synchronized(files) { AtomicFile(File(folder, "weather.json")).delete() } else write("weather.json", weather.toJson()) }
 
     /** The picture to show at a moment. Only a photo whose sky follows the clock has more than one. */
     fun picture(name: String, now: Long, large: Boolean = false): File {
@@ -79,6 +80,7 @@ class Store(context: Context) {
     fun deletePhoto(name: String) = folder.listFiles().orEmpty().filter { it.nameWithoutExtension.endsWith("-$name") }.forEach { it.delete() }
 
     companion object {
+        private val files = Any()
         /** Widgets may only hold small pictures, so the app keeps a sharper copy for itself. */
         const val WIDGET_SIDE = 720
         const val APP_SIDE = 1200

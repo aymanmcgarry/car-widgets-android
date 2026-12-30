@@ -51,8 +51,8 @@ class RealPhoneTest {
         val car = draft.car; assertNotNull("No car found", car); car!!
         File(app.filesDir, "cut.png").outputStream().use { car.compress(Bitmap.CompressFormat.PNG, 100, it) }
         shell("mkdir -p /sdcard/Pictures/test"); tools.sendStatus(0, android.os.Bundle().apply { putString("stream", "\nCut-out: ${car.width} x ${car.height} in $time ms\n") })
-        val wide = photo.width * 0.7f
-        assertEquals("As wide as the car", wide, car.width.toFloat(), wide * 0.05f); assertEquals("As high as the car", wide * 453 / 1500, car.height.toFloat(), wide * 0.04f)
+        val wide = photo.width * 0.661f // measured in the photo
+        assertEquals("As wide as the car", wide, car.width.toFloat(), wide * 0.02f); assertEquals("As high as the car", photo.height * 0.202f, car.height.toFloat(), wide * 0.02f)
         val again = maker.cutOut(photo, 0.5f to 0.6f)!!; assertEquals("A tap on the car finds the same", car.width.toFloat(), again.width.toFloat(), wide * 0.05f)
     }
 
@@ -69,9 +69,11 @@ class RealPhoneTest {
         compose.onNodeWithText("Add to my Home Screen").performClick(); compose.waitForIdle(); picture("3-place")
         for ((index, kind) in listOf(Kind.PHOTO, Kind.CLOCK, Kind.DRIVE, Kind.PARKING).withIndex()) {
             compose.onNodeWithTag("add-${kind.id}").performScrollTo().performClick()
-            val add = phone.wait(Until.findObject(By.text(Pattern.compile("(?i)add automatically|add to home screen|add"))).let { it }, 10_000)
+            val button = By.text(Pattern.compile("(?i)add automatically|add to home screen"))
+            assertNotNull("The phone did not ask about ${kind.id}", phone.wait(Until.findObject(button), 10_000))
             if (index == 0) picture("4-phone-asks")
-            assertNotNull("The phone did not ask about ${kind.id}", add); add.click()
+            // Its question slides in, so the button may have moved since it was found.
+            for (again in 1..5) if (runCatching { phone.findObject(button).click() }.isSuccess) break else Thread.sleep(500)
             wait("${kind.id} is not on the Home Screen") { Widgets.isPlaced(app, kind) }; phone.wait(Until.gone(By.text(Pattern.compile("(?i)add automatically|add to home screen"))), 5000)
             tools.targetContext.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); compose.waitForIdle()
         }
@@ -92,7 +94,7 @@ class RealPhoneTest {
     @Test fun e_everyPageOpens() {
         compose.runOnUiThread { model.start() }
         for ((name, screen) in listOf("photos" to Screen.Photos, "clock" to Screen.Edit(Kind.CLOCK), "card" to Screen.Edit(Kind.SERVICE), "date" to Screen.Date(null), "drive" to Screen.Drive, "parking" to Screen.Parking, "weather" to Screen.Weather, "news" to Screen.News, "plus" to Screen.Plus, "settings" to Screen.Settings, "privacy" to Screen.Privacy)) {
-            compose.runOnUiThread { model.home(); model.go(screen) }; compose.waitForIdle(); picture("page-$name")
+            compose.runOnUiThread { model.home(); model.go(screen) }; compose.waitForIdle(); Thread.sleep(2500); picture("page-$name")
         }
         phone.pressBack(); compose.waitForIdle(); assertTrue(model.path.isEmpty()); picture("page-home")
     }
