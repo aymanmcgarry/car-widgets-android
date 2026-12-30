@@ -1,0 +1,6 @@
+<!-- The icon in one color, for phones that tint icons to match the wallpaper. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="432" android:viewportHeight="432">
+    <path android:pathData="M148.5,294A97,97 0 1,1 283.5,294" android:strokeColor="#FFF" android:strokeWidth="30" android:strokeLineCap="round" android:fillColor="#0000" />
+    <path android:pathData="M175,202L216,226L269,173" android:strokeColor="#FFF" android:strokeWidth="17" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#0000" />
+    <path android:pathData="M200,226a16,16 0 1,0 32,0a16,16 0 1,0 -32,0" android:fillColor="#FFF" />
+</vector>

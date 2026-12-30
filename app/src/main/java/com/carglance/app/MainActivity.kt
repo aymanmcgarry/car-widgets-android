@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -36,17 +37,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.google.android.play.core.review.ReviewManagerFactory
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
     private lateinit var purchases: Purchases
 
-    override fun onCreate(state: Bundle?) {
-        super.onCreate(state)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         purchases = Purchases(this, model::plusChanged)
-        if (state == null) follow(intent)
+        if (savedInstanceState == null) follow(intent)
         setContent { App(model, purchases) }
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); follow(intent) }
@@ -83,6 +85,18 @@ private fun Screens(model: AppModel, purchases: Purchases) {
         // First a moment to see their own widgets again.
         delay(1500)
         if (model.mayShowPlusOnce && purchases.plans.isNotEmpty()) model.openPlus()
+    }
+
+    // Google decides whether its question really shows.
+    val activity = LocalActivity.current
+    LaunchedEffect(model.justFinished) {
+        if (model.justFinished == 0 || activity == null) return@LaunchedEffect
+        // First a moment to see the result.
+        delay(2000)
+        if (!model.mayAskForRating) return@LaunchedEffect
+        model.askedForRating = true
+        val reviews = ReviewManagerFactory.create(activity)
+        reviews.requestReviewFlow().addOnSuccessListener { reviews.launchReviewFlow(activity, it) }
     }
 
     val holder = rememberSaveableStateHolder(); val screen = model.path.lastOrNull(); val place = "${model.path.size} $screen"

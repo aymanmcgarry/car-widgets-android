@@ -107,7 +107,7 @@ class Faces(private val context: Context) {
         var front: Bitmap? = null
 
         fun fill(hex: Int, alpha: Float = 1f) = canvas.drawColor(argb(hex, alpha))
-        fun paint(color: Int = 0) = Paint(Paint.ANTI_ALIAS_FLAG).also { it.color = color }
+        fun paint(color: Int = argb(0)) = Paint(Paint.ANTI_ALIAS_FLAG).also { it.color = color }
         fun square(padding: Float) = (side * (0.5f - padding)).let { RectF(cx - it, cy - it, cx + it, cy + it) }
         fun gradient(box: RectF) = LinearGradient(box.left, box.top, box.right, box.bottom, argb(glow.partner), argb(glow.hex), Shader.TileMode.CLAMP)
         fun stroke(width: Float, box: RectF? = null, color: Int = argb(TRACK)) = paint(color).also { it.style = Paint.Style.STROKE; it.strokeWidth = width; it.strokeCap = Paint.Cap.ROUND; if (box != null) it.shader = gradient(box) }
@@ -121,7 +121,9 @@ class Faces(private val context: Context) {
             val paint = line(face).also { it.textSize = size; it.color = color; it.shader = shader }
             val fullHeight = paint.fontMetrics.let { it.descent - it.ascent }
             val wide = paint.measureText(text)
-            if (wide > room) paint.textSize = max(size * 0.5f, size * room / wide * 0.99f)
+            if (wide > room) paint.textSize = max(size * 0.5f, size * room / wide)
+            // Letters do not shrink evenly, so the first guess can be a hair too wide.
+            while (paint.measureText(text) > room && paint.textSize > size * 0.5f) paint.textSize *= 0.98f
             val shown = TextUtils.ellipsize(text, paint, room, TextUtils.TruncateAt.END).toString()
             val metrics = paint.fontMetrics; val length = paint.measureText(shown)
             val left = if (center) x - length / 2 else if (end) x - length else x

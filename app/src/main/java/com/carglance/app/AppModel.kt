@@ -52,6 +52,16 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** True from the first time the person sees Plus with its price, however they got there. */
     var sawPlus: Boolean get() = settings.getBoolean("sawPlus", false); set(value) = settings.edit().putBoolean("sawPlus", value).apply()
 
+    /** Goes up each time the person finishes something: a photo that looks good, or a date that is done. */
+    var justFinished by mutableIntStateOf(0); private set
+    private var finishedCount: Int get() = settings.getInt("finished", 0); set(value) = settings.edit().putInt("finished", value).apply()
+    var askedForRating: Boolean get() = settings.getBoolean("askedForRating", false); set(value) = settings.edit().putBoolean("askedForRating", value).apply()
+    /** Plus was open since the app started, so this is no time to ask for a rating too. */
+    private var openedPlus = false
+    /** Google's own rating question comes once, right after the third thing they finish. Never next to Plus or during a task. */
+    val mayAskForRating get() = started && !askedForRating && finishedCount >= 3 && !openedPlus && (sawPlus || setup.hasPlus) && path.lastOrNull().let { it == null || it == Screen.Dates } && draft == null && !picksPhoto && !isPreparing && message == null
+    private fun finishedSomething() { finishedCount++; justFinished++ }
+
     var draft by mutableStateOf<Draft?>(null); private set
     var isPreparing by mutableStateOf(false); private set
     var isSaving by mutableStateOf(false); private set
@@ -97,6 +107,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         Widgets.refreshSoon(context, listOf(Kind.DRIVE, Kind.PARKING))
     }
 
+    /** Marks a date as done. One that comes back moves to its next time. */
+    fun finish(id: String) { if (update { it.finish(id, today()) }) finishedSomething() }
+
     /** Where the person changes a widget. */
     fun open(kind: Kind) {
         if (kind == Kind.PHOTO && setup.shownPhotos.isEmpty()) { picksPhoto = true; return }
@@ -116,7 +129,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** A tap on a widget opens its page, unless someone is in the middle of a photo. */
     fun openFromWidget(kind: Kind) { if (started && draft == null) { path.clear(); if (kind != Kind.PHOTO || setup.shownPhotos.isNotEmpty()) open(kind) } }
 
-    fun openPlus(kind: Kind? = null) { wanted = kind; go(Screen.Plus) }
+    fun openPlus(kind: Kind? = null) { wanted = kind; openedPlus = true; go(Screen.Plus) }
 
     /** Plus opens by itself once ever, on the main screen, after the first widget is in place. Never while someone is busy. */
     val mayShowPlusOnce get() = started && !sawPlus && !setup.hasPlus && path.isEmpty() && draft == null && !picksPhoto && !isPreparing && message == null && placed.isNotEmpty()
@@ -187,7 +200,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 val gone = old - setup.photos.toSet()
                 inBackground { gone.forEach(store::deletePhoto) }
                 pictures++
-                start(); home()
+                start(); home(); finishedSomething()
             }
         }
     }

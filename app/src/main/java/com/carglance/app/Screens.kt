@@ -1,7 +1,6 @@
 package com.carglance.app
 
 import android.Manifest
-import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -67,6 +66,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -75,6 +75,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -147,11 +148,14 @@ fun HomeScreen() {
 @Composable
 private fun HomeRow(kind: Kind) {
     val model = LocalModel.current; val setup = model.setup; val now = LocalNow.current
+    // With large letters there is no room beside the name.
+    val isTight = LocalDensity.current.fontScale > 1.3f
+    val status = @Composable { Strong(if (setup.hasPlus) t("On") else if (kind.needsPlus) t("Plus") else t("Free"), 15, color = if (setup.isLocked(kind)) Glow.ORANGE.color else Soft) }
     Row(Modifier.fillMaxWidth().testTag("row-${kind.id}").clickable { model.open(kind) }.padding(vertical = 11.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         if (!setup.isLocked(kind) && setup.isUnset(kind)) Box(Modifier.size(78.dp).clip(RoundedCornerShape(14.dp)).background(Color(argb(WIDGET_BACK))), Alignment.Center) { Symbol(R.drawable.ic_add, 24.dp) }
         else WidgetTile(kind, if (setup.isLocked(kind)) example(setup, now) else setup, 78.dp, if (setup.shownPhotos.isEmpty()) samplePicture() else null)
-        Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) { Strong(kind.title, 19, lines = 1); Quiet(detail(kind, setup, now, model.faces.uses24Hours)) }
-        Strong(if (setup.hasPlus) t("On") else if (kind.needsPlus) t("Plus") else t("Free"), 15, color = if (setup.isLocked(kind)) Glow.ORANGE.color else Soft)
+        Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) { Strong(kind.title, 19, lines = 1); Quiet(detail(kind, setup, now, model.faces.uses24Hours)); if (isTight) status() }
+        if (!isTight) status()
         Arrow()
     }
 }
@@ -186,7 +190,7 @@ fun PhotosScreen() {
     var removing by remember { mutableStateOf<String?>(null) }
     val isFull = setup.photos.size >= Setup.MAX_PHOTOS
     Page(t("Photo"), { MainButton(if (!setup.hasPlus) t("Change photo") else if (isFull) t("All %d photos added", Setup.MAX_PHOTOS) else t("Add a photo"), enabled = !setup.hasPlus || !isFull) { model.picksPhoto = true } }) {
-        Column(Modifier.fillMaxWidth().padding(top = 26.dp), Arrangement.spacedBy(24.dp), Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxWidth().padding(top = 40.dp), Arrangement.spacedBy(24.dp), Alignment.CenterHorizontally) {
             WidgetTile(Kind.PHOTO, setup, 230.dp, isShining = true)
             Spacer(Modifier.height(2.dp))
             if (!setup.hasPlus) setup.shownPhotos.firstOrNull()?.let { photo -> QuietButton(t("Change the scene or fit")) { model.change(photo) } }
@@ -273,11 +277,9 @@ private fun SceneChoice(scene: Backdrop?, draft: Draft, look: PhotoLook, hasPlus
         Box(Modifier.size(92.dp).then(if (isChosen) Modifier.border(2.5.dp, Ink, RoundedCornerShape(23.dp)) else Modifier), Alignment.Center) {
             if (scene == null) Image(remember(draft) { draft.photo.asImageBitmap() }, null, Modifier.size(82.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
             else SceneTile(scene, draft.car, look.glow, 82.dp, look.view, 18.dp)
+            if (isLocked) Box(Modifier.align(Alignment.TopEnd).padding(9.dp).size(26.dp).clip(RoundedCornerShape(13.dp)).background(Night.copy(alpha = 0.75f)), Alignment.Center) { Symbol(R.drawable.ic_lock, 14.dp, label = t("part of Plus")) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (isLocked) Symbol(R.drawable.ic_lock, 12.dp, label = t("part of Plus"))
-            Strong(name, 13, align = TextAlign.Center)
-        }
+        Strong(name, 13, align = TextAlign.Center, lines = 2)
     }
 }
 
@@ -308,7 +310,7 @@ fun EditScreen(kind: Kind, style: ClockStyle?) {
             MainButton(if (kind == Kind.CLOCK) t("Use it with Plus") else t("Add it with Plus"), fill = Glow.PINK.color) { save(); model.openPlus(kind) }
         } else MainButton(t("Save"), enabled = !isIncomplete) { save(); model.back() }
     }) {
-        Box(Modifier.fillMaxWidth().padding(vertical = 26.dp), Alignment.Center) {
+        Box(Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 30.dp), Alignment.Center) {
             val shown = draft.copy(service = note, facts = facts, hasPlus = true, glow = draft.glowFor(kind), widgetGlow = mapOf(kind to draft.glowFor(kind)))
             WidgetTile(kind, if (kind == Kind.PHOTO) shown.copy(photos = saved.shownPhotos, hasPlus = saved.hasPlus) else if (isIncomplete) example(shown, now) else shown, 230.dp, if (kind == Kind.PHOTO && saved.shownPhotos.isEmpty()) samplePicture() else null, draft.clockStyle, true)
         }
@@ -390,7 +392,7 @@ fun DatesScreen() {
         else if (setup.hasPlus) MainButton(t("All %d dates added", Setup.MAX_DATES), enabled = false) {}
         else { Quiet(t("Plus keeps up to %d dates and shows the next one.", Setup.MAX_DATES), align = TextAlign.Center); MainButton(t("Add more with Plus"), fill = Glow.PINK.color) { model.openPlus(Kind.DATES) } }
     }) {
-        Box(Modifier.fillMaxWidth().padding(vertical = 26.dp), Alignment.Center) { WidgetTile(Kind.DATES, setup, 200.dp, isShining = true) }
+        Box(Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 30.dp), Alignment.Center) { WidgetTile(Kind.DATES, setup, 200.dp, isShining = true) }
         Column(Modifier.padding(bottom = 26.dp).clip(RoundedCornerShape(24.dp)).background(Card).padding(horizontal = 18.dp)) {
             setup.dates.sortedBy { it.day.date() }.forEachIndexed { index, date ->
                 if (index > 0) Divider()
@@ -398,7 +400,7 @@ fun DatesScreen() {
                 Row(Modifier.fillMaxWidth().heightIn(min = 68.dp).clickable { model.go(Screen.Date(date.id)) }.padding(vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) { Strong(date.title); Words(until(days, date.repeats), 15, color = if (days <= 0 && isShown) Glow.ORANGE.color else Soft) }
                     if (!isShown) Strong(t("Plus"), 15, color = Glow.ORANGE.color)
-                    if (days <= 0 && isShown) Chip(t("Done"), true, size = 16) { model.update { it.finish(date.id, LocalDate.now()) } } else Arrow()
+                    if (days <= 0 && isShown) Chip(t("Done"), true, size = 16) { model.finish(date.id) } else Arrow()
                 }
             }
         }
@@ -429,10 +431,10 @@ fun DateScreen(id: String?) {
     fun save() { if (title.isNotEmpty()) model.update { it.keep(draft.copy(title = title)) } }
     SavesWhenLeaving { save() }
     Page(t("Date to remember"), { Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (saved != null) MainButton(t("Mark as done"), Modifier.weight(1f), Second, Ink, title.isNotEmpty()) { save(); model.update { it.finish(draft.id, LocalDate.now()) }; model.back() }
+        if (saved != null) MainButton(t("Mark as done"), Modifier.weight(1f), Second, Ink, title.isNotEmpty()) { save(); model.finish(draft.id); model.back() }
         MainButton(t("Save"), Modifier.weight(1f), enabled = title.isNotEmpty()) { save(); model.back() }
     } }) {
-        Box(Modifier.fillMaxWidth().padding(vertical = 22.dp), Alignment.Center) { WidgetTile(Kind.DATES, model.setup.copy(dates = listOf(draft.copy(title = title.ifEmpty { t("Registration") }))), 180.dp, isShining = true) }
+        Box(Modifier.fillMaxWidth().padding(top = 30.dp, bottom = 26.dp), Alignment.Center) { WidgetTile(Kind.DATES, model.setup.copy(dates = listOf(draft.copy(title = title.ifEmpty { t("Registration") }))), 180.dp, isShining = true) }
         SideScroll { for ((name, repeats) in ideas()) Chip(name, title == name) { draft = draft.copy(title = name, repeats = repeats) } }
         Column(Modifier.padding(top = 22.dp), Arrangement.spacedBy(12.dp)) {
             WordField(t("What is it?"), draft.title, 20, t("Registration")) { draft = draft.copy(title = it) }
@@ -454,7 +456,7 @@ fun DriveScreen() {
     val model = LocalModel.current; val setup = model.setup; val now = LocalNow.current
     val isDriving = setup.live.driven(maxOf(now, setup.live.driveStart ?: 0)) != null
     Page(Kind.DRIVE.title, { MainButton(if (isDriving) t("Stop drive") else t("Start drive")) { model.updateLive { if (isDriving) it.stopDrive(System.currentTimeMillis()) else it.startDrive(System.currentTimeMillis()) } } }) {
-        Box(Modifier.fillMaxWidth().padding(vertical = 26.dp), Alignment.Center) { WidgetTile(Kind.DRIVE, setup, 200.dp, isShining = true) }
+        Box(Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 30.dp), Alignment.Center) { WidgetTile(Kind.DRIVE, setup, 200.dp, isShining = true) }
         Column(Modifier.padding(top = 10.dp, bottom = 26.dp), Arrangement.spacedBy(10.dp)) {
             Words(t("Tap the widget when you set off. After two hours it says that it is time for a break."), 17)
             Words(t("A stop of less than 10 minutes counts as the same drive."), 17)
@@ -481,7 +483,7 @@ fun ParkingScreen() {
         if (saved.isParked(now)) MainButton(t("End parking"), Modifier.weight(1f), Second, Ink) { model.updateLive { it.leaveSpot() }; model.back() }
         MainButton(t("Save"), Modifier.weight(1f), enabled = !isEmpty) { save(); model.back() }
     } }) {
-        Box(Modifier.fillMaxWidth().padding(vertical = 26.dp), Alignment.Center) { WidgetTile(Kind.PARKING, setup.copy(live = draft), 200.dp, isShining = true) }
+        Box(Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 30.dp), Alignment.Center) { WidgetTile(Kind.PARKING, setup.copy(live = draft), 200.dp, isShining = true) }
         WordField(t("Where is your car?"), spot, 24, t("Level 3, C12")) { spot = it }
         Column(Modifier.padding(vertical = 26.dp)) { Part(t("Time on the meter")) {
             SideScroll {
@@ -517,7 +519,7 @@ fun WeatherScreen() {
         else { Quiet(t("Try it as long as you like. Plus lets you add it to your Home Screen."), align = TextAlign.Center); MainButton(t("Add it with Plus"), fill = Glow.PINK.color) { model.openPlus(Kind.WEATHER) } }
     }) {
         val shown = if (setup.weather == null) example(setup, now) else setup.copy(hasPlus = true, photos = setup.shownPhotos)
-        Box(Modifier.fillMaxWidth().padding(vertical = 26.dp), Alignment.Center) { WidgetTile(Kind.WEATHER, shown, 230.dp, if (setup.shownPhotos.isEmpty()) samplePicture() else null, isShining = true) }
+        Box(Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 30.dp), Alignment.Center) { WidgetTile(Kind.WEATHER, shown, 230.dp, if (setup.shownPhotos.isEmpty()) samplePicture() else null, isShining = true) }
         Column(Modifier.padding(top = 10.dp), Arrangement.spacedBy(18.dp)) {
             Words(t("Your car in the weather outside: how warm it is and what changes next. When it rains or snows, it does so on your widget too."), 17)
             Quiet(when {
@@ -610,8 +612,9 @@ fun PlusScreen() {
             Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF4A1C9E), Color(0xFF8A1F78), Night)))) {
                 Box(Modifier.padding(20.dp, 8.dp)) { RoundButton(R.drawable.ic_close, t("Close"), Ink, Night) { model.back() } }
                 val setup = example(model.setup, now); val picture = if (setup.photos.isEmpty()) samplePicture() else null
-                Row(Modifier.align(Alignment.Center).padding(top = 64.dp, bottom = 12.dp), Arrangement.spacedBy(10.dp)) {
-                    WidgetTile(Kind.WEATHER, setup, 104.dp, picture); WidgetTile(Kind.CLOCK, setup, 104.dp, style = ClockStyle.GAUGE); WidgetTile(Kind.SERVICE, setup, 104.dp)
+                BoxWithConstraints(Modifier.align(Alignment.Center).padding(24.dp, 64.dp, 24.dp, 12.dp)) {
+                    val side = min(104.dp, (maxWidth - 20.dp) / 3)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { WidgetTile(Kind.WEATHER, setup, side, picture); WidgetTile(Kind.CLOCK, setup, side, style = ClockStyle.GAUGE); WidgetTile(Kind.SERVICE, setup, side) }
                 }
             }
             Heading(t("Fill the whole screen"), Modifier.padding(24.dp, 10.dp), 30)
@@ -636,7 +639,7 @@ fun PlusScreen() {
                         Words(plan.price, 25, weight = FontWeight.Bold, lines = 1); Strong(if (plan.isYearly) t("a year") else t("a month"), 16)
                     }
                 } }
-                MainButton(if (chosen.isYearly) t("Subscribe for %s a year", chosen.price) else t("Subscribe for %s a month", chosen.price), Modifier.padding(top = 10.dp)) { (activity as? Activity)?.let(purchases::buy) }
+                MainButton(if (chosen.isYearly) t("Subscribe for %s a year", chosen.price) else t("Subscribe for %s a month", chosen.price), Modifier.padding(top = 10.dp)) { activity?.let(purchases::buy) }
                 Quiet(if (chosen.isYearly) t("Renews every year until you cancel in Google Play.") else t("Renews every month until you cancel in Google Play."), modifier = Modifier.padding(top = 8.dp), align = TextAlign.Center)
             } else if (purchases.couldNotLoad) {
                 Quiet(t("Google Play could not be reached."), 16, Modifier.padding(bottom = 8.dp)); MainButton(t("Try again")) { purchases.load() }
@@ -701,7 +704,7 @@ fun SettingsScreen() {
     if (asksToDelete) Question(t("Delete everything you made?"), t("This cannot be undone. Photos in your gallery stay."), t("Delete"), { asksToDelete = false }) { model.deleteEverything() }
 }
 @Composable private fun Group(content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Card).padding(horizontal = 18.dp), content = content)
-@Composable private fun Line(title: String, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable(onClick = onClick), Arrangement.SpaceBetween, Alignment.CenterVertically) { Strong(title); Arrow() }
+@Composable private fun Line(title: String, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable(onClick = onClick), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Strong(title, modifier = Modifier.weight(1f).padding(vertical = 10.dp)); Arrow() }
 
 @Composable
 fun PrivacyScreen() = Page {
@@ -710,7 +713,7 @@ fun PrivacyScreen() = Page {
         for ((title, text) in listOf(
             t("Your photos stay on your phone") to t("The app only sees the photos you pick. Cutting out your car happens on your phone, and nothing is uploaded."),
             t("What you type stays on your phone") to t("Your dates, drives, parking spot and car card are saved only on your phone."),
-            t("Your location is only for the weather") to t("The app asks for it only when you tap Show my weather. Your location, rounded to about 10 km, goes to the weather service of MET Norway together with your internet address, as with any website. They do not learn your name. We never see it."),
+            t("Your location is only for the weather") to t("The app asks for it only when you tap Show my weather. Your location, rounded to about 10 km, goes to the weather service of MET Norway together with your internet address, as with any website. They do not learn your name. The widget asks again for the same place every few hours. We never see it."),
             t("We collect nothing") to t("There is no account, no ads and no tracking. We do not know who you are or how you use the app."),
             t("Google handles payments") to t("If you buy Plus, Google Play takes the payment. We never see your card."),
             t("Deleting") to t("Use Delete everything I made in Settings, or delete the app, and it is all gone."),

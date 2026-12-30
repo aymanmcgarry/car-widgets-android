@@ -24,13 +24,13 @@ data class Plan(val isYearly: Boolean, val price: String, val offer: String)
 
 /** Plus, paid by the month or by the year. Google Play handles the money, the app only asks how the plan stands. */
 class Purchases(context: Context, private val changed: (Boolean) -> Unit) {
-    var plans by mutableStateOf(emptyList<Plan>()); private set
+    var plans by mutableStateOf(emptyList<Plan>()); internal set
     var isYearlyChosen by mutableStateOf(true)
     var couldNotLoad by mutableStateOf(false); private set
     var isBusy by mutableStateOf(false); private set
     var message by mutableStateOf<String?>(null)
     /** Null without a plan. False once it is canceled and only runs until the paid time is over. */
-    var renews by mutableStateOf<Boolean?>(null); private set
+    var renews by mutableStateOf<Boolean?>(null); internal set
     /** The plan that is running now, to change it in Google Play. */
     val chosen get() = plans.firstOrNull { it.isYearly == isYearlyChosen } ?: plans.firstOrNull()
 

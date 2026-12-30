@@ -92,7 +92,7 @@ object Widgets {
             when (shows) {
                 is Ticker.Clock -> { views.setCharSequence(slot, "setFormat12Hour", shows.pattern12); views.setCharSequence(slot, "setFormat24Hour", shows.pattern24) }
                 is Ticker.Since -> { for (setter in listOf("setFormat12Hour", "setFormat24Hour")) views.setCharSequence(slot, setter, "H'h' mm'm'"); views.setString(slot, "setTimeZone", Faces.zoneSince(shows.start)) }
-                is Ticker.Until -> views.setChronometer(slot, SystemClock.elapsedRealtime() + shows.end - now, null, true)
+                is Ticker.Until -> { views.setChronometerCountDown(slot, true); views.setChronometer(slot, SystemClock.elapsedRealtime() + shows.end - now, null, true) }
             }
         }
         face.hands?.let { (hour, minute) ->

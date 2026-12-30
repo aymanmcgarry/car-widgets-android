@@ -14,7 +14,7 @@
     <!-- Backups are off: photos and what people type stay on this phone, as the privacy page says. -->
     <application
         android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:theme="@style/App"
-        android:allowBackup="false" android:dataExtractionRules="@xml/no_backup" android:fullBackupContent="false"
+        android:supportsRtl="true" android:allowBackup="false" android:dataExtractionRules="@xml/no_backup" android:fullBackupContent="false"
         android:usesCleartextTraffic="false" android:enableOnBackInvokedCallback="true">
 
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize">

@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -158,7 +159,7 @@ fun WidgetTile(kind: Kind, setup: Setup, side: Dp, picture: Bitmap? = null, styl
 }
 /** Soft light around a widget. */
 fun Modifier.shine(color: Color) = drawBehind {
-    val radius = size.maxDimension * 0.85f
+    val radius = size.maxDimension * 0.7f
     drawCircle(Brush.radialGradient(0f to color.copy(alpha = 0.55f), 0.6f to color.copy(alpha = 0.3f), 1f to Color.Transparent, center = center, radius = radius), radius)
 }
 
@@ -231,7 +232,11 @@ fun ColorPart(glow: Glow, isForAll: Boolean, onPick: (Glow) -> Unit) = Part(t("C
 @Composable
 fun Hero(picture: Bitmap?, glow: Glow, height: Dp, modifier: Modifier = Modifier) {
     val model = LocalModel.current
-    Box(modifier.fillMaxWidth().height(height)) {
+    Box(modifier.fillMaxWidth().height(height).drawWithContent {
+        drawContent()
+        // On a tablet the picture ends before the screen does.
+        if (size.width > 600.dp.toPx()) drawRect(Brush.horizontalGradient(0f to Night, 0.12f to Night.copy(alpha = 0f), 0.88f to Night.copy(alpha = 0f), 1f to Night))
+    }) {
         Drawn(picture, glow, modifier = Modifier.fillMaxSize().clearAndSetSemantics {}, scale = ContentScale.Crop) { picture ?: model.scenes.render(null, model.scenes.sample, PhotoLook(glow = glow), 1080) }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Night, 0.3f to Night.copy(alpha = 0f), 0.72f to Night.copy(alpha = 0f), 1f to Night)))
     }
